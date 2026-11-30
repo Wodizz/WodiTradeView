@@ -1,0 +1,6 @@
+/WodiTradeView.exe
+*.log
+*.pdb
+model-api.json
+.env
+.env.*

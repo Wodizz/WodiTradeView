@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://publicreporting.cftc.gov; img-src 'self' data:"><title>WodiTradeView</title><link rel="stylesheet" href="terminal.css?v=1.2"></head>
+<body><header><div class="brand"><i class="logo"><b></b><b></b><b></b></i>Wodi<span>TradeView</span></div>
+<nav><button class="nav active" data-page="monitor">行情总览</button><button class="nav" data-page="chain">期权链</button><button id="aiJump" class="nav">AI 解读</button></nav>
+<form id="search"><span>⌕</span><input id="ticker" aria-label="美股代码" placeholder="输入美股代码" value="QQQ" maxlength="20"><button title="切换标的">↵</button></form>
+<button id="connect" class="outline">连接长桥</button><button id="settings" aria-label="设置" title="监控设置">设置</button></header>
+<main><div class="sup"><span><b class="amber">US</b> / OPTIONS MONITOR</span><span id="mode" class="pill"></span></div>
+<div class="hero"><div class="instrument"><h1 id="name">QQQ</h1><div id="quoted"></div></div>
+<div class="kpis" id="kpis"></div></div>
+<div class="controls"><div class="quick"><span>自选</span><div id="watchlist"></div><button id="addTicker" class="outline" title="添加标的">＋ 添加</button></div>
+<label>到期日 <select id="expiry"></select></label><span id="coverage"></span></div>
+<div id="notice" hidden></div>
+<section id="monitor"><div class="grid top">
+<article><div class="heading"><div><small>PRICE ACTION</small><h2>价格与成交量</h2></div><div class="chart-controls"><select id="chartSession" aria-label="图表交易时段"><option value="all">全部时段</option><option value="Overnight">夜盘</option><option value="Pre">盘前</option><option value="Intraday">常规</option><option value="Post">盘后</option></select><div class="switch" id="period"><button data-v="line">分时</button><button data-v="1m">1m</button><button data-v="5m" class="sel">5m</button><button data-v="15m">15m</button></div></div></div>
+<div id="keylevels" class="level-strip"></div><div class="chart-key"><span><i class="dot up"></i>估买 B</span><span><i class="dot down"></i>估卖 S</span><span><i class="dot muted"></i>未判定</span><label><input type="checkbox" id="walls" checked> 关键位</label><label><input type="checkbox" id="markers" checked> 大单</label></div>
+<div id="chartbox"><canvas id="chart" aria-label="标的K线与成交量"></canvas><div id="tooltip" hidden></div></div><div class="foot" id="chartfoot"></div></article>
+<article><div class="heading"><div><small>STRIKE LADDER</small><h2>行权价分布</h2></div><div class="switch" id="metric"><button data-v="oi" class="sel">OI</button><button data-v="vol">VOL</button><button data-v="gex">GEX</button></div></div>
+<div class="ladhead"><b class="put">PUT</b><span>行权价</span><b class="call">CALL</b></div><div id="ladder"></div><div class="foot" id="ladfoot"></div></article></div>
+<div class="grid lower"><article><div class="heading"><div><small>OPTIONS FLOW</small><h2>异动大单</h2></div><select id="side" aria-label="大单方向"><option value="">所有方向</option><option value="B">估计主动买</option><option value="S">估计主动卖</option><option value="?">未判定</option></select></div><div class="subline" id="filterlabel"></div>
+<div class="scroll tape"><table><thead><tr><th>美东时间</th><th>合约</th><th>方向</th><th>成交价</th><th>张数</th><th>权利金 $</th></tr></thead><tbody id="tape"></tbody></table></div><div class="foot" id="tapef"></div></article>
+<article><div class="heading"><div><small>POSITIONING</small><h2>敞口与盘面</h2></div><button id="method" class="outline">计算口径</button></div><div class="subtabs" id="analysisTabs"><button class="sel" data-v="signal">信号分析</button><button data-v="cta">CTA / COT</button><button data-v="book">买卖盘口</button></div><div id="analysis"></div></article></div>
+<article id="aiPanel"><div class="heading"><div><small>MARKET ANALYSIS</small><h2>AI 盘面解读</h2></div><div class="ai-actions"><button id="aiConfig" class="outline">模型接口</button><button id="aiStop" class="outline" hidden>取消</button><button id="aiRun" class="ctaBtn">分析当前指标</button></div></div>
+<div class="ai-body"><div id="aiMeta" class="hint"></div><div id="aiResult" aria-live="polite"></div><details id="aiInput"><summary>查看行情快照</summary><pre id="aiJson"></pre></details><p class="hint">点击分析时，将这份行情摘要发送至你配置的模型服务。</p></div></article></section>
+<section id="chain" hidden><article><div class="heading"><div><small>OPTIONS MATRIX</small><h2>期权链明细</h2></div><div class="switch" id="chainSide"><button data-v="" class="sel">全部</button><button data-v="C">Call</button><button data-v="P">Put</button></div></div><div class="scroll matrix"><table><thead><tr><th>合约</th><th>行权价</th><th>方向</th><th>最新价</th><th>成交量</th><th>前结算 OI</th><th>IV</th><th>Delta</th><th>Gamma</th><th>成交时间 ET</th></tr></thead><tbody id="matrix"></tbody></table></div></article></section>
+<footer><span>WODI TRADEVIEW</span><span id="status"></span></footer></main>
+<dialog id="dialog"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><div id="dialogContent"></div></dialog>
+<script src="analytics.js?v=1.2"></script><script src="levels.js?v=1.2"></script><script src="series.js?v=1.2"></script><script src="demo.js?v=1.2"></script><script src="feed.js?v=1.2"></script><script src="chart.js?v=1.2"></script><script src="app.js?v=1.2"></script><script src="ai.js?v=1.2"></script></body></html>
