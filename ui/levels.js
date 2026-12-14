@@ -52,8 +52,8 @@ function currentFlip(s,spot) {
 }
 function chartLevels(stats){
   return [
-    {name:'Call Wall',p:stats.call?.k,color:'#74aef8'},
-    {name:'Put Wall',p:stats.put?.k,color:'#e99965'},
-    {name:'Gamma Flip',p:stats.flip?.price,color:'#caa1fe'}
-  ].filter(l=>l.p>0);
+    {name:'Call Wall',short:'CW',p:stats.call?.k,color:'#74aef8'},
+    {name:'Put Wall',short:'PW',p:stats.put?.k,color:'#e99965'},
+    {name:'Gamma Flip',short:'Flip',p:stats.flip?.price,color:'#caa1fe'}
+  ].filter(l=>Number.isFinite(l.p) && l.p>0);
 }

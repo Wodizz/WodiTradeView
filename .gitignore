@@ -1,4 +1,8 @@
 /WodiTradeView.exe
+/dist/
+__pycache__/
+*.py[cod]
+.venv/
 *.log
 *.pdb
 model-api.json

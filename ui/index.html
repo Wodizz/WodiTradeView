@@ -1,27 +1,80 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://publicreporting.cftc.gov; img-src 'self' data:"><title>WodiTradeView</title><link rel="stylesheet" href="terminal.css?v=1.2"></head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data:"><title>WodiTradeView</title><link rel="stylesheet" href="terminal.css?v=1.2.19"></head>
 <body><header><div class="brand"><i class="logo"><b></b><b></b><b></b></i>Wodi<span>TradeView</span></div>
-<nav><button class="nav active" data-page="monitor">行情总览</button><button class="nav" data-page="chain">期权链</button><button id="aiJump" class="nav">AI 解读</button></nav>
+<nav><button class="nav active" data-page="monitor">行情总览</button><button class="nav" data-page="chain">期权链</button></nav>
+<div class="quick"><span>自选</span><div id="watchlist"></div><button id="addTicker" class="outline" title="添加标的">＋ 添加</button></div>
 <form id="search"><span>⌕</span><input id="ticker" aria-label="美股代码" placeholder="输入美股代码" value="QQQ" maxlength="20"><button title="切换标的">↵</button></form>
 <button id="connect" class="outline">连接长桥</button><button id="settings" aria-label="设置" title="监控设置">设置</button></header>
-<main><div class="sup"><span><b class="amber">US</b> / OPTIONS MONITOR</span><span id="mode" class="pill"></span></div>
-<div class="hero"><div class="instrument"><h1 id="name">QQQ</h1><div id="quoted"></div></div>
-<div class="kpis" id="kpis"></div></div>
-<div class="controls"><div class="quick"><span>自选</span><div id="watchlist"></div><button id="addTicker" class="outline" title="添加标的">＋ 添加</button></div>
-<label>到期日 <select id="expiry"></select></label><span id="coverage"></span></div>
-<div id="notice" hidden></div>
-<section id="monitor"><div class="grid top">
-<article><div class="heading"><div><small>PRICE ACTION</small><h2>价格与成交量</h2></div><div class="chart-controls"><select id="chartSession" aria-label="图表交易时段"><option value="all">全部时段</option><option value="Overnight">夜盘</option><option value="Pre">盘前</option><option value="Intraday">常规</option><option value="Post">盘后</option></select><div class="switch" id="period"><button data-v="line">分时</button><button data-v="1m">1m</button><button data-v="5m" class="sel">5m</button><button data-v="15m">15m</button></div></div></div>
-<div id="keylevels" class="level-strip"></div><div class="chart-key"><span><i class="dot up"></i>估买 B</span><span><i class="dot down"></i>估卖 S</span><span><i class="dot muted"></i>未判定</span><label><input type="checkbox" id="walls" checked> 关键位</label><label><input type="checkbox" id="markers" checked> 大单</label></div>
-<div id="chartbox"><canvas id="chart" aria-label="标的K线与成交量"></canvas><div id="tooltip" hidden></div></div><div class="foot" id="chartfoot"></div></article>
-<article><div class="heading"><div><small>STRIKE LADDER</small><h2>行权价分布</h2></div><div class="switch" id="metric"><button data-v="oi" class="sel">OI</button><button data-v="vol">VOL</button><button data-v="gex">GEX</button></div></div>
-<div class="ladhead"><b class="put">PUT</b><span>行权价</span><b class="call">CALL</b></div><div id="ladder"></div><div class="foot" id="ladfoot"></div></article></div>
-<div class="grid lower"><article><div class="heading"><div><small>OPTIONS FLOW</small><h2>异动大单</h2></div><select id="side" aria-label="大单方向"><option value="">所有方向</option><option value="B">估计主动买</option><option value="S">估计主动卖</option><option value="?">未判定</option></select></div><div class="subline" id="filterlabel"></div>
+<main>
+<div class="hero">
+  <div class="instrument"><h1 id="name">QQQ</h1><div id="quoted"></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="quote-controls"><label>到期日 <select id="expiry"></select></label>
+</div>
+</div>
+<section id="monitor"><div class="workspace">
+<article class="price-desk"><div class="desk-heading"><div class="desk-title"><span class="desk-icon candles-icon" aria-hidden="true"><i></i><i></i><i></i></span><h2>价格走势</h2><span id="deskSymbol"></span></div><div class="chart-controls"><select id="chartSession" aria-label="图表交易时段"><option value="all">全部时段</option><option value="Overnight">夜盘</option><option value="Pre">盘前</option><option value="Intraday">常规</option><option value="Post">盘后</option></select><div class="switch" id="period"><button data-v="line">分时</button><button data-v="1m">1m</button><button data-v="5m" class="sel">5m</button><button data-v="15m">15m</button><button data-v="30m">30m</button><button data-v="60m">1h</button><button data-v="day">日 K</button></div></div><div class="chart-nav"><button id="zoomOut" aria-label="缩小时间轴">−</button><button id="zoomIn" aria-label="放大时间轴">＋</button><button id="resetChart" title="恢复默认视图（双击图表）">复位</button><button id="focusDesk" aria-pressed="false" title="展开或收起侧栏">专注看盘</button></div></div>
+<div class="plot-toolbar"><div class="chart-key"><label><input type="checkbox" id="rsiEnabled" checked>RSI</label><label><input type="checkbox" id="macdEnabled" checked>MACD</label><label title="开盘区间与 Opening Range Probe 信号"><input type="checkbox" id="orpEnabled" checked>ORB / ORP</label><button id="orpSetup" class="text-action">ORP 设置</button><button id="orpDay" class="text-action" title="常规盘 1 分钟全景">全日 1m</button><label title="跟随最新行情时显示 Call Wall、Put Wall 与 Gamma Flip"><input type="checkbox" id="walls" checked>期权关键位</label><label><input type="checkbox" id="markers" checked>大单</label></div></div>
+<div class="readouts"><div class="candle-readout"><span id="barStamp">等待 K 线</span><div><small>开</small><b id="barOpen">—</b></div><div><small>高</small><b id="barHigh">—</b></div><div><small>低</small><b id="barLow">—</b></div><div><small>收</small><b id="barClose">—</b></div></div>
+<div id="maLegend" class="study-legend" hidden></div></div>
+<div id="chartStage"><div id="chartbox"><canvas id="chart" tabindex="0" aria-label="标的K线。滚轮缩放，拖动或方向键平移，双击复位"></canvas><div id="crosshair" hidden></div><div id="tooltip" hidden></div></div>
+</div>
+<div class="chart-bottom"><div id="orpLegend" class="orp-legend" hidden><label><input type="checkbox" id="orpDash" checked> 仪表盘</label><label><input id="orpTargets" type="checkbox" checked> R 扩展</label><label><input id="orpMacd" type="checkbox"> ORP 柱 ×2</label></div><label title="MACD 与 ORP 的正负刻度等距"><input id="zeroSymmetric" type="checkbox" checked> 副图零轴对称</label><span id="scaleBasis" hidden></span><span id="chartMode"></span><button id="returnLive" class="outline" hidden>回到实时</button></div>
+</article>
+<div class="right-stack">
+<aside class="side-rail" id="sideRail" aria-label="行情面板">
+<div class="rail-tabs" aria-label="切换行情面板">
+  <button data-desk="overview" aria-pressed="true" aria-controls="overviewPanel">分析</button>
+  <button data-desk="strikes" aria-pressed="false" aria-controls="strikesPanel">分布</button>
+  <button data-desk="tape" aria-pressed="false" aria-controls="tapePanel">大单</button>
+  <button data-desk="risk" aria-pressed="false" aria-controls="riskPanel">敞口</button>
+  <button data-desk="settings" aria-pressed="false" aria-controls="settingsPanel">图表</button>
+  <button id="closeRail" aria-label="收起面板">×</button>
+</div>
+<div id="keylevels" class="level-strip"></div>
+<article id="overviewPanel" class="desk-side">
+<div class="side-section" id="rangeCard">
+<div class="section-title"><h3>开盘区间 <small>ORB</small></h3><span id="rangeState" class="range-state"></span></div>
+<div class="range-prices"><div><span>区间下沿</span><b id="rangeLow">—</b></div><div><span>区间上沿</span><b id="rangeHigh">—</b></div></div>
+<div class="range-track" aria-hidden="true"><i id="rangeMarker" hidden></i></div>
+<p class="side-note" id="rangeNote"></p>
+<div class="side-metrics"><div><span>VWAP</span><b id="rangeVwap">—</b></div><div><span title="ORP 已收盘 MACD 柱">MACD ×2</span><b id="rangeMacd">—</b></div></div>
+<div id="probeEvent" class="probe-event" hidden><span id="eventTime"></span><strong id="eventTitle"></strong><p id="eventMeaning"></p></div>
+</div>
+<section id="orpSummary" class="side-section" hidden>
+<div class="section-title"><h3>指标明细 <small>ORP</small></h3></div>
+<div id="orpPanel" class="probe-panel" aria-label="ORP 已确认指标"></div>
+<div id="orpReading" class="orp-reading" hidden></div>
+<details id="orpData"><summary>查看 Journal 数据</summary><div id="orpJournal"></div></details>
+</section>
+<p id="dayNote" class="side-section hint" hidden>日 K 显示常规盘日线。选择分钟周期可以查看开盘区间与 ORP 指标。</p>
+</article>
+<article id="strikesPanel" hidden><div class="heading"><div><h2>行权价分布</h2></div><div class="switch" id="metric"><button data-v="oi" class="sel">持仓</button><button data-v="vol">成交量</button><button data-v="gex">GEX</button><button data-v="net">净 GEX</button><button data-v="iv">IV 曲线</button></div></div>
+<div id="ladhead" class="ladhead"><b class="put">PUT</b><span>行权价</span><b class="call">CALL</b></div><div id="ladder"></div><canvas id="ivChart" aria-label="按行权价绘制的 Call 和 Put 隐含波动率曲线" hidden></canvas><div class="foot" id="ladfoot"></div></article>
+<article id="tapePanel" hidden><div class="heading"><div><h2>异动大单</h2></div><select id="side" aria-label="大单方向"><option value="">所有方向</option><option value="B">估计主动买</option><option value="S">估计主动卖</option><option value="?">未判定</option></select></div><div class="subline" id="filterlabel"></div>
 <div class="scroll tape"><table><thead><tr><th>美东时间</th><th>合约</th><th>方向</th><th>成交价</th><th>张数</th><th>权利金 $</th></tr></thead><tbody id="tape"></tbody></table></div><div class="foot" id="tapef"></div></article>
-<article><div class="heading"><div><small>POSITIONING</small><h2>敞口与盘面</h2></div><button id="method" class="outline">计算口径</button></div><div class="subtabs" id="analysisTabs"><button class="sel" data-v="signal">信号分析</button><button data-v="cta">CTA / COT</button><button data-v="book">买卖盘口</button></div><div id="analysis"></div></article></div>
-<article id="aiPanel"><div class="heading"><div><small>MARKET ANALYSIS</small><h2>AI 盘面解读</h2></div><div class="ai-actions"><button id="aiConfig" class="outline">模型接口</button><button id="aiStop" class="outline" hidden>取消</button><button id="aiRun" class="ctaBtn">分析当前指标</button></div></div>
-<div class="ai-body"><div id="aiMeta" class="hint"></div><div id="aiResult" aria-live="polite"></div><details id="aiInput"><summary>查看行情快照</summary><pre id="aiJson"></pre></details><p class="hint">点击分析时，将这份行情摘要发送至你配置的模型服务。</p></div></article></section>
-<section id="chain" hidden><article><div class="heading"><div><small>OPTIONS MATRIX</small><h2>期权链明细</h2></div><div class="switch" id="chainSide"><button data-v="" class="sel">全部</button><button data-v="C">Call</button><button data-v="P">Put</button></div></div><div class="scroll matrix"><table><thead><tr><th>合约</th><th>行权价</th><th>方向</th><th>最新价</th><th>成交量</th><th>前结算 OI</th><th>IV</th><th>Delta</th><th>Gamma</th><th>成交时间 ET</th></tr></thead><tbody id="matrix"></tbody></table></div></article></section>
-<footer><span>WODI TRADEVIEW</span><span id="status"></span></footer></main>
+<article id="riskPanel" hidden><div class="heading"><div><h2>敞口与盘面</h2></div><button id="method" class="outline">计算口径</button></div><div class="subtabs" id="analysisTabs"><button class="sel" data-v="signal">信号分析</button><button data-v="cta">CTA 趋势</button><button data-v="book">买卖盘口</button></div><div id="analysis"></div></article>
+<article id="settingsPanel" hidden><details class="chart-settings" open><summary>图表设置与期权墙范围</summary><div class="wall-filter"><label>期权墙 <select id="wallScope"><option value="1">当天到期（0DTE）</option><option value="7">近一周（7 天）</option><option value="30">近一个月（30 天）</option></select></label><label>纵轴 <select id="priceScale"><option value="price">按价格缩放</option><option value="levels">包含关键位</option><option value="change">涨跌幅 · 0% 对称</option></select></label><span id="wallDates" role="status"></span><span>大单标记　B 估买 · S 估卖 · ? 未判定</span></div></details>
+<div class="foot" id="chartfoot"></div></article>
+</aside>
+<section id="orpBoard" aria-label="ORP 仪表盘" hidden><div id="orpGrid"></div><div id="orpSource"></div></section>
+</div></div></section>
+<section id="chain" hidden><article class="chain-panel">
+<div class="heading"><div><h2>期权链 <span id="chainUnderlying"></span></h2></div>
+<div class="chain-actions"><select id="chainFields" aria-label="期权链指标"><option value="prices">价格与 IV</option><option value="risk">成交与 Greeks</option></select><div class="switch" id="chainSide"><button data-v="" class="sel">双边</button><button data-v="C">Call</button><button data-v="P">Put</button></div><button id="chainAtm" class="outline">定位平值</button></div></div>
+<div class="expiry-picker"><span>到期日</span><button id="expiryPrev" aria-label="向前浏览到期日">‹</button><div id="chainDates" aria-label="选择到期日"></div><button id="expiryNext" aria-label="向后浏览到期日">›</button></div>
+<div id="chainScroll" class="scroll matrix" tabindex="0" role="region" aria-label="按行权价滚动浏览期权链"><table id="chainTable"><thead id="chainHead"></thead><tbody id="matrix"></tbody></table></div>
+<div class="foot" id="chainFoot"></div></article></section>
+<footer class="feed-bar">
+  <span id="mode" class="pill"></span><span id="quoteClock"></span><span id="optionClock"></span>
+  <button id="feedInfo" popovertarget="feedDetails">行情详情</button>
+</footer>
+<div id="feedDetails" popover>
+  <div class="feed-heading"><b>行情详情</b><button popovertarget="feedDetails" popovertargetaction="hide" aria-label="关闭">×</button></div>
+  <span id="deskSource" class="source-label"></span><span id="spxIndexTime"></span>
+  <div id="status"></div><div class="scopebar"><span id="coverage"></span><span id="strikeRange"></span><button id="recenter" class="outline" hidden>按现价重新居中</button><span id="greekStatus"></span></div>
+<div id="optionFresh" class="option-fresh" hidden></div>
+<div id="notice" hidden></div>
+</div></main>
 <dialog id="dialog"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><div id="dialogContent"></div></dialog>
-<script src="analytics.js?v=1.2"></script><script src="levels.js?v=1.2"></script><script src="series.js?v=1.2"></script><script src="demo.js?v=1.2"></script><script src="feed.js?v=1.2"></script><script src="chart.js?v=1.2"></script><script src="app.js?v=1.2"></script><script src="ai.js?v=1.2"></script></body></html>
+<script src="analytics.js?v=1.2.19"></script><script src="levels.js?v=1.2.19"></script><script src="series.js?v=1.2.19"></script><script src="indicators.js?v=1.2.19"></script><script src="demo.js?v=1.2.19"></script><script src="feed.js?v=1.2.19"></script><script src="walls.js?v=1.2.19"></script><script src="option-source.js?v=1.2.19"></script><script src="ibkr.js?v=1.2.19"></script><script src="orp-board.js?v=1.2.19"></script><script src="orp.js?v=1.2.19"></script><script src="chart.js?v=1.2.19"></script><script src="chain.js?v=1.2.19"></script><script src="app.js?v=1.2.19"></script></body></html>

@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const context=vm.createContext({});
+for(const file of ['analytics','series','indicators']){
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../ui',file+'.js'),'utf8'),context);
+}
+const run=code=>vm.runInContext(code,context);
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, [a,b].join(' vs '));
+run(`var bars=Array.from({length:70},(_,i)=>({t:i,c:i+1}));
+  var daily=technicalSeries(bars,true),mins=technicalSeries(bars,false);`);
+assert.equal(run('daily.get(58).ma60'),null);
+close(run('daily.get(59).ma60'),30.5);
+for(const n of [5,10,20,60])close(run('daily.get(69).ma'+n),70-(n-1)/2);
+close(run('mins.get(1).ema6'),1+2/7);
+close(run('mins.get(1).ema21'),1+2/22);
+const dif=2/13-2/27;
+close(run('mins.get(1).dif'),dif);
+close(run('mins.get(1).dea'),dif/5);
+close(run('mins.get(1).histogram_x2'),2*dif*.8);
+assert.equal(run('mins.get(13).rsi14'),null);
+assert.equal(run('mins.get(14).rsi14'),100);
+run(`var prices=[44.34,44.09,44.15,43.61,44.33,44.83,45.1,45.42,45.84,46.08,45.89,46.03,45.61,46.28,46.28,46];
+  var rsi=technicalSeries(prices.map((c,t)=>({t,c})),false);`);
+assert.equal(run('rsi.get(14).rsi14.toFixed(2)'),'70.46');
+assert.equal(run('rsi.get(15).rsi14.toFixed(2)'),'66.25');
+assert.equal(run('technicalSeries(bars.map(b=>({...b,c:20})),false).get(69).rsi14'),50);
+run(`var t=Date.parse('2026-11-23T19:00:00Z');
+  var s={daily:[{t,o:101,h:103,l:99,c:102,v:1000}],dailyAt:t,period:'day',seriesDirty:true};
+  updateDailyQuote(s,{timestamp:t+1000,last_done:105,volume:1200});
+  updateDailyQuote(s,{timestamp:t+2000,last_done:101,volume:1250});
+  updateDailyQuote(s,{timestamp:t-1000,last_done:12,volume:2});
+  updateSeries(s);`);
+assert.deepEqual(Array.from(run('[s.bars[0].h,s.bars[0].l,s.bars[0].c,s.bars[0].v]')),[105,99,101,1250]);
+console.log('PASS minute EMA, daily SMA warm-up, Wilder RSI, MACD lines and regular daily OHLC updates.');

@@ -37,15 +37,17 @@ const Market = (() => {
     if(!(spot>0 && r.mult>0 && r.gamma!=null && r.gamma>=0 && r.oi!=null)) return null;
     return (r.side==='C'?1:-1)*r.gamma*r.oi*r.mult*spot*spot*0.01;
   }
-  function stats(rows,spot) {
+  function stats(rows,spot,volumeDay) {
     const totals=(side,key)=>{
-      const vals=rows.filter(r=>r.side===side).map(r=>r[key]);
+      const vals=rows.filter(r=>r.side===side).map(r=>{
+        if(key==='vol' && volumeDay && r.volumeDay!==volumeDay)return null;
+        return r[key];
+      });
       return vals.length && vals.every(v=>v!=null) ? vals.reduce((s,v)=>s+v,0) : null;
     };
     function ratio(key) {const c=totals('C',key), p=totals('P',key);return c>0 && p!=null?p/c:null;}
-    function wall(side) {return rows.filter(r=>r.side===side && r.oi>0).sort((a,b)=>b.oi-a.oi)[0];}
     const vals=rows.map(r=>gex(r,spot)).filter(v=>v!=null);
-    return {vol:ratio('vol'),oi:ratio('oi'),put:wall('P'),call:wall('C'),
+    return {vol:ratio('vol'),oi:ratio('oi'),
       net:vals.length?vals.reduce((s,v)=>s+v,0):null,valid:vals.length};
   }
   function trade(row,tick,books) {
@@ -58,13 +60,22 @@ const Market = (() => {
     }
     return {t,px,size,side,premium:px*size*row.mult,k:row.k,type:row.side,symbol:row.symbol};
   }
-  function volumeRatio(bars) {
-    const completed=bars.slice(0,-1);
-    if(completed.length<21) return null;
-    const history=completed.slice(-21,-1).map(b=>b.v),v=completed.at(-1).v;
-    if(v==null || history.some(x=>x==null)) return null;
-    const avg=mean(history);return avg>0?v/avg:null;
+  function volumeSample(bars) {
+    const target=bars.at(-2);
+    if(!target)return {ratio:null,count:0};
+    const history=[];
+    for(let i=bars.length-3;i>=0 && history.length<20;i--){
+      const b=bars[i];
+      if(b.session!==target.session || b.sessionDate!==target.sessionDate)break;
+      history.push(b.v);
+    }
+    const count=history.filter(v=>v!=null).length;
+    const avg=count===20?mean(history):null;
+    return {ratio:avg>0 && target.v!=null?target.v/avg:null,count,session:target.session};
   }
-  return {num,mean,et,day,date,stamp,bars,position,gex,stats,trade,volumeRatio};
+  function volumeRatio(bars) {
+    return volumeSample(bars).ratio;
+  }
+  return {num,mean,et,day,date,stamp,bars,position,gex,stats,trade,volumeSample,volumeRatio};
 })();
 if(typeof module!=='undefined') module.exports=Market;

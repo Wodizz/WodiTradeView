@@ -28,6 +28,8 @@ function quotePoint(s,raw,sess,pushed) {
   s.sessionQuotes.set(sess,q);
   if(!Number.isFinite(Market.stamp(s.q.timestamp)) || t>=Market.stamp(s.q.timestamp))s.q=q;
   if(same)return;
+  if(sess==='Intraday')updateDailyQuote(s,q);
+
   const key=Math.floor(t/minute)*minute;
   let b=s.minutes.get(key);
   const inc=pushed && Market.num(raw.current_volume)>0?+raw.current_volume:null;
@@ -63,21 +65,40 @@ function mergeHistory(s,raw,requestedAt) {
 function trimMinutes(s){
   if(s.minutes.size>1800){const keys=[...s.minutes.keys()].sort((a,b)=>a-b);for(const k of keys.slice(0,-1550))s.minutes.delete(k);}
 }
+function bucketStart(t,span,session){
+  const shift=span===60*minute && session==='Intraday'?30*minute:0;
+  return Math.floor((t-shift)/span)*span+shift;
+}
+function updateDailyQuote(s,q){
+  const b=s.daily?.at(-1),t=Market.stamp(q?.timestamp);
+  if(!b || !Number.isFinite(t) || !(t>=s.dailyAt) || !(q.last_done>0) || Market.day(t)!==Market.day(b.t))return;
+  b.c=Number(q.last_done);b.h=Math.max(b.h,b.c);b.l=Math.min(b.l,b.c);b.v=q.volume??b.v;
+}
 function updateSeries(s) {
   if(!s.seriesDirty)return;
+  if(s.period==='day'){
+    s.bars=s.daily.map(b=>({...b,session:'Intraday',sessionDate:Market.day(b.t)}));
+    s.seriesDirty=false;return;
+  }
   let src=[...s.minutes.values()].sort((a,b)=>a.t-b.t);
   if(s.chartSession!=='all') {
     src=src.filter(b=>b.session===s.chartSession);
-    if(src.length){const date=sessionDate(src.at(-1).t,s.chartSession);
+    if(src.length){const date=s.reviewDate || sessionDate(src.at(-1).t,s.chartSession);
       src=src.filter(b=>(b.sessionDate??=sessionDate(b.t,b.session))===date);}
   }
   const span=(parseInt(s.period)||1)*minute;
   const result=[];
   for(const b of src){
-    const t=Math.floor(b.t/span)*span,last=result.at(-1);
-    if(!last||last.t!==t||last.session!==b.session){result.push({t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,session:b.session});continue;}
+    const t=bucketStart(b.t,span,b.session),last=result.at(-1);
+    if(!last||last.t!==t||last.session!==b.session){result.push({t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,session:b.session,sessionDate:b.sessionDate??=sessionDate(b.t,b.session)});continue;}
     last.h=Math.max(last.h,b.h);last.l=Math.min(last.l,b.l);last.c=b.c;
     last.v=last.v==null||b.v==null?null:last.v+b.v;
   }
-  s.bars=result;s.seriesDirty=false;
+  if(s.chartSession==='Intraday' && s.orpRTH?.tf===String(parseInt(s.period))){
+    const date=s.reviewDate||result.at(-1)?.sessionDate||s.orpRTH.bars.at(-1)?.sessionDate;
+    const merged=new Map(result.map(b=>[b.t,b]));
+    for(const b of s.orpRTH.bars)if(b.sessionDate===date)merged.set(b.t,b);
+    s.bars=[...merged.values()].sort((a,b)=>a.t-b.t);
+  }else s.bars=result;
+  s.seriesDirty=false;
 }
